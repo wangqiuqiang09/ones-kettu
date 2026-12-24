@@ -1,0 +1,366 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ones",
+  "version": "1.0.0",
+  "description": "ONES work items beside your sessions and for agents",
+  "author": {
+    "name": "wangqiuqiang09",
+    "url": "https://github.com/wangqiuqiang09"
+  },
+  "homepage": "https://github.com/wangqiuqiang09/ones-kettu/tree/main/ones",
+  "repository": "https://github.com/wangqiuqiang09/ones-kettu",
+  "license": "MIT",
+  "keywords": [
+    "ones",
+    "work items",
+    "issues",
+    "sprint",
+    "project management",
+    "ones.ai"
+  ],
+  "extensions": {
+    "sh.kettu": {
+      "format": 1,
+      "category": "development",
+      "kettu": ">=0.1.98 || 0.0.0",
+      "title": {
+        "en": "ONES",
+        "zh-CN": "ONES"
+      },
+      "description": {
+        "en": "ONES work items beside your sessions and for agents",
+        "zh-CN": "在会话旁处理 ONES 工作项，智能体也能读写"
+      },
+      "script": "./sh.kettu/main.js",
+      "api": 1,
+      "permissions": [
+        "network.custom",
+        "tools",
+        "prompt.attach",
+        "git.read",
+        "sessions.summary",
+        "projects.paths",
+        "sessions.start"
+      ],
+      "settings": [
+        {
+          "key": "server",
+          "type": "url",
+          "required": true,
+          "title": {
+            "en": "Address of your ONES",
+            "zh-CN": "ONES 地址"
+          },
+          "description": {
+            "en": "Such as https://your-team.ones.ai, or that of your own server. An address in your own network works. One copied from the browser brings its team along.",
+            "zh-CN": "例如 https://your-team.ones.ai，或自建服务器的地址，内网地址也可以。直接粘贴浏览器里的地址时，会一并识别其中的团队。"
+          }
+        },
+        {
+          "key": "token",
+          "type": "secret",
+          "required": true,
+          "title": {
+            "en": "API key",
+            "zh-CN": "API 密钥"
+          },
+          "description": {
+            "en": "A personal API key from Personal settings, under Personal API keys, with the scopes for reading and writing work items, comments, projects, issue types, statuses and fields. ONESQL lets it search everything. The access token of an organization credential works too.",
+            "zh-CN": "在「个人设置」的「个人 API keys」里创建，勾选工作项、评论、项目、工作项类型、状态和属性的读写范围；要搜索全部工作项还需 ONESQL。组织凭据的访问令牌也可以。"
+          }
+        },
+        {
+          "key": "team",
+          "type": "string",
+          "title": {
+            "en": "Team (optional)",
+            "zh-CN": "团队（可选）"
+          },
+          "description": {
+            "en": "Its ID or its name, such as 2oF4mAeA. Leave it empty when the address has it, as in /#/team/2oF4mAeA/, or when you belong to one team only.",
+            "zh-CN": "团队的 ID 或名称，例如 2oF4mAeA。地址里已经带有团队（如 /#/team/2oF4mAeA/）或你只属于一个团队时留空。"
+          }
+        },
+        {
+          "key": "defaultProject",
+          "type": "string",
+          "title": {
+            "en": "Default project (optional)",
+            "zh-CN": "默认项目（可选）"
+          },
+          "description": {
+            "en": "Its identifier, such as SHOP, for projects you have picked none for on the ONES page.",
+            "zh-CN": "项目的标识，例如 SHOP。没有在 ONES 页面为当前项目选择 ONES 项目时使用。"
+          }
+        }
+      ],
+      "tools": [
+        {
+          "name": "search_issues",
+          "description": "Searches ONES work items, the latest changed first.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Words to look for in titles, or an ID such as SHOP-12."
+              },
+              "project": {
+                "type": "string",
+                "description": "Project by its identifier, such as SHOP. The one of the session's project when left out, and all projects when there is none."
+              },
+              "status": {
+                "type": "string",
+                "description": "open (the default), done, all, or the name of one status."
+              },
+              "assignee": {
+                "type": "string",
+                "description": "me, or the name of a user."
+              },
+              "sprint": {
+                "type": "string",
+                "description": "Name of a sprint, such as Sprint 12."
+              },
+              "onesql": {
+                "type": "string",
+                "description": "A query in ONES's own query language (ONESQL), in place of all of the above. It selects from issue, and names each column with as."
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "How many to return (20 by default)."
+              }
+            }
+          }
+        },
+        {
+          "name": "read_issue",
+          "description": "Reads an ONES work item: its description, fields, related items and comments.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "issue": {
+                "type": "string",
+                "description": "The work item's ID such as SHOP-12, its UUID, or its address. The one the session's branch is named after when left out."
+              }
+            }
+          }
+        },
+        {
+          "name": "create_issue",
+          "description": "Creates an ONES work item and gives its ID and address.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "description": "Title."
+              },
+              "description": {
+                "type": "string",
+                "description": "Description in Markdown."
+              },
+              "project": {
+                "type": "string",
+                "description": "Project by its identifier, such as SHOP. The one of the session's project, or the default one in the settings, when left out."
+              },
+              "type": {
+                "type": "string",
+                "description": "Type of the work item, such as Task, Story or Bug. A task, or the first one of the project, when left out."
+              },
+              "priority": {
+                "type": "string",
+                "description": "Name of the priority, such as High."
+              },
+              "assignee": {
+                "type": "string",
+                "description": "me (the default), or the name of the user to assign it to."
+              },
+              "due": {
+                "type": "string",
+                "description": "Due date as 2026-12-31."
+              },
+              "sprint": {
+                "type": "string",
+                "description": "Name of the sprint to put it in."
+              },
+              "parent": {
+                "type": "string",
+                "description": "ID of the work item it goes below. It becomes a sub-item."
+              }
+            },
+            "required": [
+              "title"
+            ]
+          }
+        },
+        {
+          "name": "update_issue",
+          "description": "Changes an ONES work item. Give only what changes; its status is changed with move_issue.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "issue": {
+                "type": "string",
+                "description": "The work item's ID such as SHOP-12, its UUID, or its address."
+              },
+              "title": {
+                "type": "string",
+                "description": "New title."
+              },
+              "description": {
+                "type": "string",
+                "description": "New description in Markdown, in place of the old one."
+              },
+              "priority": {
+                "type": "string",
+                "description": "Name of the new priority."
+              },
+              "assignee": {
+                "type": "string",
+                "description": "me, or the name of the user to assign it to."
+              },
+              "due": {
+                "type": "string",
+                "description": "Due date as 2026-12-31; none for no due date."
+              },
+              "sprint": {
+                "type": "string",
+                "description": "Name of the sprint to move it to; none to take it out of sprints."
+              }
+            },
+            "required": [
+              "issue"
+            ]
+          }
+        },
+        {
+          "name": "move_issue",
+          "description": "Moves an ONES work item to another status, such as In Progress or Done. It says which ones are possible when that one is not.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "issue": {
+                "type": "string",
+                "description": "The work item's ID such as SHOP-12, its UUID, or its address."
+              },
+              "to": {
+                "type": "string",
+                "description": "Name of the status."
+              },
+              "comment": {
+                "type": "string",
+                "description": "A comment that goes with the change, where the workflow asks for one."
+              }
+            },
+            "required": [
+              "issue",
+              "to"
+            ]
+          }
+        },
+        {
+          "name": "add_comment",
+          "description": "Comments on an ONES work item.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "issue": {
+                "type": "string",
+                "description": "The work item's ID such as SHOP-12, its UUID, or its address."
+              },
+              "body": {
+                "type": "string",
+                "description": "The comment in Markdown."
+              }
+            },
+            "required": [
+              "issue",
+              "body"
+            ]
+          }
+        }
+      ],
+      "mentions": [
+        {
+          "id": "issues",
+          "title": {
+            "en": "ONES",
+            "zh-CN": "ONES"
+          },
+          "icon": "list"
+        }
+      ],
+      "views": [
+        {
+          "id": "ones",
+          "kind": "page",
+          "title": {
+            "en": "ONES",
+            "zh-CN": "ONES"
+          },
+          "description": {
+            "en": "Your work items, the sprint and the project's open work items.",
+            "zh-CN": "你的工作项、当前迭代和项目中未完成的工作项。"
+          },
+          "icon": "list",
+          "pane": true
+        },
+        {
+          "id": "issue",
+          "kind": "page",
+          "title": {
+            "en": "Work item",
+            "zh-CN": "工作项"
+          },
+          "icon": "check"
+        },
+        {
+          "id": "found",
+          "kind": "page",
+          "title": {
+            "en": "Search",
+            "zh-CN": "搜索"
+          },
+          "icon": "search"
+        },
+        {
+          "id": "new",
+          "kind": "page",
+          "title": {
+            "en": "New work item",
+            "zh-CN": "新建工作项"
+          },
+          "icon": "plus"
+        }
+      ],
+      "actions": [
+        {
+          "id": "open",
+          "title": {
+            "en": "Open ONES",
+            "zh-CN": "打开 ONES"
+          },
+          "description": {
+            "en": "Your work items, the sprint and the project's open work items.",
+            "zh-CN": "你的工作项、当前迭代和项目中未完成的工作项。"
+          },
+          "icon": "list"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "sidebar.page",
+          "id": "page",
+          "title": {
+            "en": "ONES",
+            "zh-CN": "ONES"
+          },
+          "icon": "list",
+          "view": "ones"
+        }
+      ]
+    }
+  }
+}

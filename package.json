@@ -1,0 +1,13 @@
+{
+  "name": "ones-kettu",
+  "private": true,
+  "description": "ONES for Kettu: work items beside your sessions and tools for agents, as a plugin for the Kettu Marketplace",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "^5"
+  }
+}
